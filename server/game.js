@@ -54,8 +54,8 @@ class Game {
 
         this.ballSpeedMultiplier = 1
 
-        this.ballSpeedIncreaseDelay = 7 // how many time we will add something to the mult
-        this.ballSpeedIncrease = 0.15 // we add that number every delay rounds to the mult
+        this.ballSpeedIncreaseDelay = 5 // how many time we will add something to the mult
+        this.ballSpeedIncrease = 0.25 // we add that number every delay rounds to the mult
         this.ballSpeedIncreaseReduce = 0.8 // the number above is multiplied by this number every delay rounds
         
         
