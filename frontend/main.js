@@ -19,6 +19,7 @@ let roomId = 0;
 let playerId = null;
 
 var gameState = null;
+let lastRenderedState = null;
 var gameStateBuffer = []; // variable in which we will store the raw data
 var startInfo = null;
 var status = "en attente d'un 2ème joueur";
@@ -198,13 +199,8 @@ function getInterpolatedData() {
     }
 
     //if we have only one state we return it
-    if(gameStateBuffer.length === 1){
-        return gameStateBuffer[0].gameState;
-    }
-
-    //if we have none, we return null
-    if(gameStateBuffer.length === 0){
-        return null;
+    if(gameStateBuffer.length < 2){
+        return lastRenderedState;
     }
 
     //state1.time <= now <= state2.time
@@ -297,7 +293,9 @@ function mainLoop() {
 
     var gameState = getInterpolatedData()
 
+
     if(gameState != null){
+        lastRenderedState = gameState;
 
         for(let i = 0; i < paddleList.length; i++){
             var paddle = paddleList[i]
