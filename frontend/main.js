@@ -11,8 +11,8 @@ const RENDER_DELAY = 50 // time offset with the server data (in MS)
 const params = new URLSearchParams(window.location.search);
 const wantedRoomId = params.get("room");
 
-let ws = new WebSocket(`wss://nerter.fr/pong/?room=${wantedRoomId}`);
-//ws = new WebSocket(`http://127.0.0.1:3001/?room=${wantedRoomId}`);
+//let ws = new WebSocket(`wss://nerter.fr/pong/?room=${wantedRoomId}`);
+let ws = new WebSocket(`http://127.0.0.1:3001/?room=${wantedRoomId}`);
 
 //global variables used to store all the game informations thanks to the on message function down bellow
 let roomId = 0;
@@ -34,6 +34,9 @@ var gameScreenSize = canvasSize;
 
 let lastUpPressed = false;
 let lastDownPressed = false;
+
+let timeOffset = 0;
+let synced = false;
 
 
 let chatInput = document.getElementById("chatInput");
@@ -344,9 +347,16 @@ ws.onmessage = function(event) {
 
     if (message.type === "state") {
         //fills the buffer with the raw data
+        
+
+        if (!synced) {
+            timeOffset = performance.now() - message.data.serverTime;
+            synced = true;
+        }
+
         gameStateBuffer.push({
             gameState : message.data,
-            time : message.data.serverTime
+            time : message.data.serverTime + timeOffset
         })
 
         if(gameStateBuffer.length > 20){
