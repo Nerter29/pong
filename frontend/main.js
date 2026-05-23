@@ -5,7 +5,7 @@ import {spawnParticlePatch, updateParticles}  from './particle.js';
 
 const TICK_RATE = 60; // fps
 const TICK_INTERVAL = 1000 / TICK_RATE;
-const RENDER_DELAY = 75 // time offset with the server data (in MS)
+const RENDER_DELAY = 50 // time offset with the server data (in MS)
 
 //send the url params back to the param of the web socket url
 const params = new URLSearchParams(window.location.search);
@@ -287,7 +287,7 @@ function mainLoop() {
     deltatime = performance.now() - lastTime;
     lastTime = performance.now()
 
-    ctx.clearRect( 0, 0, gameCanvas.width, gameCanvas.height);
+    ctx.clearRect( 0, 0, gameScreenSize[0], gameScreenSize[1]);
 
     drawTerrain()
     displayScores()
