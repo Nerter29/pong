@@ -5,7 +5,7 @@ import {spawnParticlePatch, updateParticles}  from './particle.js';
 
 const TICK_RATE = 60; // fps
 const TICK_INTERVAL = 1000 / TICK_RATE;
-const RENDER_DELAY = 25 // time offset with the server data (in MS)
+const RENDER_DELAY = 50 // time offset with the server data (in MS)
 
 //send the url params back to the param of the web socket url
 const params = new URLSearchParams(window.location.search);
@@ -190,12 +190,18 @@ function getInterpolatedData() {
     let now = performance.now() - RENDER_DELAY;
 
     //only keeps usefull and recent data in buffer
-    while (gameStateBuffer.length >= 2 && gameStateBuffer[1].time <= now) {
+    while (gameStateBuffer.length >= 3 && gameStateBuffer[1].time <= now) {
         gameStateBuffer.shift();
     }
 
-    if(gameStateBuffer.length < 2){
-        return null
+    //if we have only one state we return it
+    if(gameStateBuffer.length === 1){
+        return gameStateBuffer[0].gameState;
+    }
+
+    //if we have none, we return null
+    if(gameStateBuffer.length === 0){
+        return null;
     }
 
     //state1.time <= now <= state2.time
