@@ -287,7 +287,7 @@ function mainLoop() {
     deltatime = performance.now() - lastTime;
     lastTime = performance.now()
 
-    ctx.clearRect( 0, 0, gameScreenSize[0], gameScreenSize[1]);
+    ctx.clearRect( 0, 0, gameCanvas.width, gameCanvas.height);
 
     drawTerrain()
     displayScores()
@@ -346,7 +346,7 @@ ws.onmessage = function(event) {
         //fills the buffer with the raw data
         gameStateBuffer.push({
             gameState : message.data,
-            time : performance.now()
+            time : message.data.serverTime
         })
 
         if(gameStateBuffer.length > 20){

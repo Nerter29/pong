@@ -152,7 +152,8 @@ class Game {
             ball: this.ball.getPos(),
             startIn: this.startIn,
             ballSpeedMultiplier : this.ballSpeedMultiplier.toFixed(2),
-            winner : this.winner
+            winner : this.winner,
+            serverTime: performance.now()
         };
     }
 
