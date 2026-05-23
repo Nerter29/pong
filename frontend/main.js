@@ -3,7 +3,6 @@ import {spawnPaddles}  from './paddle.js';
 import {Ball}  from './ball.js';
 import {spawnParticlePatch, updateParticles}  from './particle.js';
 
-
 const TICK_RATE = 60; // fps
 const TICK_INTERVAL = 1000 / TICK_RATE;
 const RENDER_DELAY = 25 // time offset with the server data (in MS)
@@ -13,7 +12,7 @@ const params = new URLSearchParams(window.location.search);
 const wantedRoomId = params.get("room");
 
 let ws = new WebSocket(`wss://nerter.fr/pong/?room=${wantedRoomId}`);
-//ws = new WebSocket(`http://127.0.0.1:3001/?room=${wantedRoomId}`);
+ws = new WebSocket(`http://127.0.0.1:3001/?room=${wantedRoomId}`);
 
 //global variables used to store all the game informations thanks to the on message function down bellow
 let roomId = 0;
@@ -32,6 +31,9 @@ const gameCanvas = document.getElementById("game-canvas");
 const ctx = gameCanvas.getContext('2d');
 var canvasSize = [gameCanvas.width, gameCanvas.height];
 var gameScreenSize = canvasSize;
+
+let lastUpPressed = false;
+let lastDownPressed = false;
 
 
 let chatInput = document.getElementById("chatInput");
@@ -98,7 +100,7 @@ var downPressed = false;
 //particles is a list of patch of particles
 let particles = [];
 
-var lastTime = Date.now()
+var lastTime = performance.now()
 var deltatime = 0
 
 
@@ -187,7 +189,7 @@ function getInterpolatedData() {
     //this function fixes the ball trajectory by filling the holes and adds the RENDER_DELAY to every action
     let now = performance.now() - RENDER_DELAY;
 
-    //clean the buffer
+    //only keeps usefull and recent data in buffer
     while (gameStateBuffer.length >= 2 && gameStateBuffer[1].time <= now) {
         gameStateBuffer.shift();
     }
@@ -196,18 +198,46 @@ function getInterpolatedData() {
         return null
     }
 
-    let g1 = gameStateBuffer[0];
-    let g2 = gameStateBuffer[1];
+    //state1.time <= now <= state2.time
 
-    let g1Ball = g1.gameState.ball
-    let g2Ball = g2.gameState.ball
+    let state1 = gameStateBuffer[0];
+    let state2 = gameStateBuffer[1];
 
-    let t = (now - g1.time) / (g2.time - g1.time);
+    //percentage of now between state1 and state2
+    let t = (now - state1.time) / (state2.time - state1.time);
 
-    gameStateBuffer[0].gameState.ball.x = g1Ball.x + (g2Ball.x - g1Ball.x) * t
-    gameStateBuffer[0].gameState.ball.y = g1Ball.y + (g2Ball.y - g1Ball.y) * t
+    //clamp t between 0 and 1
+    t = Math.max(0, Math.min(1, t));
 
-    return gameStateBuffer[0]
+
+    let interpolatedPaddles = {};
+
+    for (let i = 0; i < 2; i++) {
+
+        let paddle1 = state1.gameState.paddles[i];
+        let paddle2 = state2.gameState.paddles[i];
+
+        let interpolatedY = paddle1.y + (paddle2.y - paddle1.y) * t;
+
+        interpolatedPaddles[i] = {
+            y: interpolatedY
+        };
+    }
+
+    return {
+        
+        ball: {
+            x: state1.gameState.ball.x + (state2.gameState.ball.x - state1.gameState.ball.x) * t,
+            y: state1.gameState.ball.y + (state2.gameState.ball.y - state1.gameState.ball.y) * t,
+        },
+
+        paddles: interpolatedPaddles,
+
+        startIn: state1.gameState.startIn,
+        winner: state1.gameState.winner,
+        ballSpeedMultiplier: state1.gameState.ballSpeedMultiplier
+        
+    };
 
 }
 
@@ -242,23 +272,23 @@ function start(){
         updateInfoBloc();
         activateArrowButtons()
     }
-    setInterval(mainLoop, TICK_INTERVAL);
+    requestAnimationFrame(mainLoop);
+
 }
 
 function mainLoop() {
 
-    deltatime = Date.now() - lastTime;
-    lastTime = Date.now()
+    deltatime = performance.now() - lastTime;
+    lastTime = performance.now()
 
     ctx.clearRect( 0, 0, gameScreenSize[0], gameScreenSize[1]);
 
     drawTerrain()
     displayScores()
 
-    var gameStateTemp = getInterpolatedData()
+    var gameState = getInterpolatedData()
 
-    if(gameStateTemp != null){
-        gameState = gameStateTemp.gameState
+    if(gameState != null){
 
         for(let i = 0; i < paddleList.length; i++){
             var paddle = paddleList[i]
@@ -286,6 +316,7 @@ function mainLoop() {
 
     sendInput()
 
+    requestAnimationFrame(mainLoop);
 }
 
 //---------------------------------------message reception------------------------------------------
@@ -311,6 +342,10 @@ ws.onmessage = function(event) {
             gameState : message.data,
             time : performance.now()
         })
+
+        if(gameStateBuffer.length > 20){
+            gameStateBuffer.shift();
+        }
     }
 
     if(message.type === "score"){
@@ -382,23 +417,24 @@ document.addEventListener("keyup", (event) => {
 });
 
 function sendInput(){
-    let input = "";
+    //sends the info of the key pressed the server will choose to move the paddle knowing that
 
-    if (keys["ArrowUp"] || upPressed) {
-        input = "up";
-    }
+    let up = keys["ArrowUp"] || upPressed
+    let down = keys["ArrowDown"] || downPressed
 
-    if (keys["ArrowDown"] || downPressed) {
-        input = "down";
-    }
-
-    if (input) {
+    //to not send packets if the input has'nt changed
+    if(up != lastUpPressed || down != lastDownPressed){
         ws.send(JSON.stringify({
             type: "input",
-            playerId: playerId,
-            input: input
+            up: up,
+            down: down
         }));
     }
+
+    lastDownPressed = down;
+    lastUpPressed = up;
+    
+    
 }
 
 function sendChatMessage(){

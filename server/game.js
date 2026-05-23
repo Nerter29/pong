@@ -55,7 +55,8 @@ class Game {
         this.ballSpeedMultiplier = 1
 
         this.ballSpeedIncreaseDelay = 5 // how many time we will add something to the mult
-        this.ballSpeedIncrease = 0.25 // we add that number every delay rounds to the mult
+        this.baseBallSpeedIncrease = 0.2
+        this.ballSpeedIncrease = this.baseBallSpeedIncrease // we add that number every delay rounds to the mult
         this.ballSpeedIncreaseReduce = 0.8 // the number above is multiplied by this number every delay rounds
         
         
@@ -97,10 +98,15 @@ class Game {
         this.ballSpeed, this.ballStartAngle, this.ballStartSpeed, this.ballEffectStrength)
     }
 
-    handleInput(playerId, input) {
-        let paddle = this.paddles[playerId];
-        if (paddle){
-            paddle.move(input)
+    handleInputs(players) {
+        for(let i = 0; i < players.length; i++){
+            let player = players[i];
+            if(player.upPressed){
+                this.paddles[i].moveUp()
+            }
+            else if(player.downPressed){
+                this.paddles[i].moveDown()
+            }
         }
     }
     resetPaddlesDirection() {

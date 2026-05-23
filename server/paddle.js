@@ -14,14 +14,17 @@ class Paddle{
         this.speed = speed;
     }
 
-    move(input){
+    moveUp(){
         
-        if (input === "up" && this.y > 0) {
+        if ( this.y > 0) {
             this.y -= this.speed;
             this.direction = 1
         }
 
-        if (input === "down" && this.y + this.height < this.screenSize[1]) {
+    }
+    moveDown(){
+
+        if (this.y + this.height < this.screenSize[1]) {
             this.y += this.speed;
             this.direction = -1
         }

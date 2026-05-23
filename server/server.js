@@ -16,7 +16,6 @@ const Game = require("./game");
 
 var rooms = [];
 
-var lastTime = Date.now()
 
 
 
@@ -104,6 +103,7 @@ function createRoom(wantedId) {
         id : verifiedId,
         players: [],
         game: new Game(),
+        lastTime: performance.now(),
         loop: null
     };
 }
@@ -186,7 +186,10 @@ function sendParticleInfo(hasCollidedWithPaddle, hasCollidedWithWall,room, game,
 
 function gameLoop(room) {
     var game = room.game
+    var players = room.players
     var ball = game.ball
+
+    game.handleInputs(players);
     
     if(game.startIn == 0){
 
@@ -213,13 +216,14 @@ function gameLoop(room) {
             game.gameEnded = false
             game.resetCountdown(game.winCountdown)
             game.hasToResetScore = true
-            lastTime= Date.now()
+            room.lastTime= performance.now()
         }
 
         if(hasToReplay){
             game.spawnBall()
             sendDataToRoom(room, game.getScores(), "score")
             game.ballSpeedMultiplier = 1
+            game.ballSpeedIncrease = game.baseBallSpeedIncrease
             ball.bounceCounter = 0
         }
 
@@ -227,8 +231,8 @@ function gameLoop(room) {
     }
     else{
         
-        game.countdownTimer += Date.now() - lastTime
-        lastTime= Date.now()
+        game.countdownTimer += performance.now() - room.lastTime
+        room.lastTime= performance.now()
         game.startIn = Math.ceil((game.countdownDuration - game.countdownTimer) / 1000)
         if(game.countdownTimer > game.countdownDuration){
             game.countdownTimer = game.countdownDuration
@@ -236,7 +240,7 @@ function gameLoop(room) {
         }
     }
     
-    console.log(game.countdownTimer)
+    //console.log(game.countdownTimer)
     //send the state to every clients
     sendDataToRoom(room, game.getState(), "state")
 }
@@ -283,7 +287,9 @@ wss.on("connection", function (ws, req) {
 
     room.players.push({
         id: playerId,
-        socket: ws
+        socket: ws,
+        upPressed : false,
+        downPressed : false
     });
 
     //we rember the room and the playerId of this websocket, that will be useful later
@@ -295,13 +301,13 @@ wss.on("connection", function (ws, req) {
         //before starting, starts a countdown 
         sendDataToRoom(room, room.game.getStartInfo(), "start");
         room.game.countdownTimer = 0;
-        lastTime = Date.now()
+        room.lastTime = performance.now()
         room.loop = setInterval(function () {
         gameLoop(room);
         }, TICK_INTERVAL);
     }
 
-    setInterval(() => {
+    ws.pingInterval = setInterval(() => {
         ws.ping();
     }, 30000)
 
@@ -321,7 +327,8 @@ wss.on("connection", function (ws, req) {
 
         if (messageParsed.type === "input") {
             //handle inputs of clients
-            room.game.handleInput(ws.playerId, messageParsed.input);
+            room.players[playerId].upPressed = messageParsed.up;
+            room.players[playerId].downPressed = messageParsed.down;
 
         }
 
@@ -355,6 +362,9 @@ wss.on("connection", function (ws, req) {
             //we stop the loop
             if (room.interval) {
                 clearInterval(room.interval);
+            }
+            if(ws.pingInterval){
+                clearInterval(ws.pingInterval)
             }
 
             //we look for the oppenent
