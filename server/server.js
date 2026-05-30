@@ -152,33 +152,33 @@ function sendConnectionPackage(ws, room, playerId){
 }
 
 
-function sendParticleInfo(hasCollidedWithPaddle, hasCollidedWithWall,room, game, ball){
+function getCollisionInfo(hasCollidedWithPaddle, hasCollidedWithWall, game, ball){
 
     var pos = ball.getPos()
-    var data = {
+    var collisionData = {
         x : pos.x,
         y : pos.y,
         angle : ball.bounceAngle,
         direction : ball.direction,
-        type : ""
+        type : "",
+        isHappening: true
     }
     if(hasCollidedWithPaddle){
-        data.type = "paddle"
+        collisionData.type = "paddle"
     }
     else if (hasCollidedWithWall){
-        data.type = "wall"
+        collisionData.type = "wall"
     }
     else{
-        data.type = "score"
+        collisionData.type = "score"
     }
     
-    sendDataToRoom(room, data, "collision")
     if(ball.bounceCounter >= game.ballSpeedIncreaseDelay ){
         game.ballSpeedMultiplier += game.ballSpeedIncrease
         game.ballSpeedIncrease *= game.ballSpeedIncreaseReduce
         ball.bounceCounter = 0
     }
-    
+    return collisionData
 }
 
 //--------------------------------------------Game-----------------------------------------
@@ -208,8 +208,12 @@ function gameLoop(room) {
         var hasToReplay = game.detectPoints()
 
         //particles
+        
         if(hasCollidedWithPaddle || hasCollidedWithWall || hasToReplay){
-            sendParticleInfo(hasCollidedWithPaddle, hasCollidedWithWall,room, game, ball)
+            game.collisionInfo = getCollisionInfo(hasCollidedWithPaddle, hasCollidedWithWall, game, ball)
+        }
+        else{
+            game.collisionInfo.isHappening = false;
         }
 
         if(game.gameEnded){

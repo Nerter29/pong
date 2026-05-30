@@ -60,7 +60,7 @@ class Game {
         this.ballSpeedIncreaseReduce = 0.8 // the number above is multiplied by this number every delay rounds
         
         
-
+        this.collisionInfo = {isHappening: false}
         this.startInfo = {
             screenWidth : this.screenSize[0],
             screenHeight : this.screenSize[1],
@@ -153,7 +153,8 @@ class Game {
             startIn: this.startIn,
             ballSpeedMultiplier : this.ballSpeedMultiplier.toFixed(2),
             winner : this.winner,
-            serverTime: performance.now()
+            serverTime: performance.now(),
+            collisionInfo : this.collisionInfo
         };
     }
 
