@@ -1,7 +1,7 @@
 import {setUpCanvas} from './canvas.js';
 import {spawnPaddles}  from './paddle.js';
 import {Ball}  from './ball.js';
-import {spawnParticlePatch, updateParticles}  from './particle.js';
+import {handleCollision, updateParticles}  from './particle.js';
 
 const TICK_RATE = 60; // fps
 const TICK_INTERVAL = 1000 / TICK_RATE;
@@ -240,7 +240,8 @@ function getInterpolatedData() {
 
         startIn: state1.gameState.startIn,
         winner: state1.gameState.winner,
-        ballSpeedMultiplier: state1.gameState.ballSpeedMultiplier
+        ballSpeedMultiplier: state1.gameState.ballSpeedMultiplier,
+        collisionInfo: state1.gameState.collisionInfo
         
     };
 
@@ -313,6 +314,9 @@ function mainLoop() {
             }
             
         }
+        if(gameState.collisionInfo.isHappening){
+            handleCollision(particles, gameState.collisionInfo, lightBlue, mainPink)
+        }
 
 
         ballSpeedMultiplier = gameState.ballSpeedMultiplier
@@ -367,28 +371,8 @@ ws.onmessage = function(event) {
         spawnBall()
     }
 
-    if(message.type === "collision"){
-        var color;
-        var num = 30
-        var angleDiff = Math.PI / 2
-        var speed = 0.08
-        var speedDiff = 0.04
-        if(message.data.type == "paddle"){
-            color = lightBlue;
-        }
-        else if(message.data.type == "wall"){
-            color = mainPink
-        }
-        else{
-            color = mainPink
-            num = 400
-            angleDiff = Math.PI
-            speed = 0.2
-            speedDiff = 0.08
-        }
-        spawnParticlePatch(particles, message.data.x, message.data.y, message.data.angle, message.data.direction, num, color, angleDiff, speed, speedDiff)
 
-    }
+        
 
     if(message.type === "chatMessage"){
         updateChatFrame(message.data.playerId, message.data.message)

@@ -103,3 +103,26 @@ export function updateParticles(particles, dt, ctx) {
         
     }
 }
+
+export function handleCollision(particles, collisionInfo, lightBlue, mainPink){
+    var color;
+    var num = 30
+    var angleDiff = Math.PI / 2
+    var speed = 0.08
+    var speedDiff = 0.04
+    if(collisionInfo.type == "paddle"){
+        color = lightBlue;
+    }
+    else if(collisionInfo.type == "wall"){
+        color = mainPink
+    }
+    else{ // when the collision is a goal (big blast)
+        color = mainPink
+        num = 400
+        angleDiff = Math.PI
+        speed = 0.2
+        speedDiff = 0.08
+    }
+    spawnParticlePatch(particles, collisionInfo.x, collisionInfo.y, collisionInfo.angle,
+    collisionInfo.direction, num, color, angleDiff, speed, speedDiff)
+}
