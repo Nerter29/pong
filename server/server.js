@@ -208,7 +208,6 @@ function gameLoop(room) {
         var hasToReplay = game.detectPoints()
 
         //particles
-        
         if(hasCollidedWithPaddle || hasCollidedWithWall || hasToReplay){
             game.collisionInfo = getCollisionInfo(hasCollidedWithPaddle, hasCollidedWithWall, game, ball)
         }
@@ -221,6 +220,7 @@ function gameLoop(room) {
             game.resetCountdown(game.winCountdown)
             game.hasToResetScore = true
             room.lastTime= performance.now()
+            game.collisionInfo.isHappening = false;
         }
 
         if(hasToReplay){
